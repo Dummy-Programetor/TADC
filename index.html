@@ -149,11 +149,11 @@ async function buscar(q){
 }
 async function ask(messages){
   const k=keys();if(!k.or)throw Error("falta tu clave de OpenRouter en ⚙️ → IA");
-  // Si el modelo elegido falla o está saturado, prueba con otro gratuito (dos intentos)
+  // Si el modelo elegido falla o está saturado, prueba con otro gratuito (tres intentos)
   let fallo;
-  for(const model of [k.model||"google/gemma-4-31b-it:free","openrouter/free"]){
+  for(const model of [k.model||"google/gemma-4-31b-it:free","openrouter/free","openrouter/free"]){
     try{
-      const d=await post("OpenRouter","https://openrouter.ai/api/v1/chat/completions",k.or,{model,messages,max_tokens:600,temperature:0.8});
+      const d=await post("OpenRouter","https://openrouter.ai/api/v1/chat/completions",k.or,{model,messages,max_tokens:3000,reasoning:{effort:"low"},temperature:0.8});
       const t=d.choices?.[0]?.message?.content?.trim();
       if(t)return t;
       fallo=Error("el modelo no devolvió texto, vuelve a enviar");
