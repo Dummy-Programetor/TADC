@@ -111,7 +111,11 @@ function recordar(x){
   while(m.length>6000&&m.includes("\n"))m=m.slice(m.indexOf("\n")+1);
   state.memoria=m;write("tadc_assistant_v2",state);
 }
-function learn(t){const m=t.match(/recuerda que\s+([^\n]{2,200})/i);if(m)recordar(m[1])}
+function learn(t){
+  const r=t.match(/recuerda que\s+([^\n]{2,200})/i);if(r)return recordar(r[1]);
+  const m=t.match(/(me llamo|mi nombre es|me gusta|me encanta|odio|vivo en|estudio|mi \S+ favorit[oa] es)\s+[^.,!?¿¡\n]{2,60}/i);
+  if(m&&!/\bno\s+$/i.test(t.slice(0,m.index)))recordar(m[0]);
+}
 function memory(){if($("set").open)detail()}
 function fmt(el,text){
   const code=[];
