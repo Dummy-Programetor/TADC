@@ -8,3 +8,9 @@ self.addEventListener("fetch",e=>{const u=new URL(e.request.url);
   e.respondWith(caches.open(CACHE).then(async c=>{
     try{const r=await fetch(e.request,{cache:"no-cache"});if(r.ok)c.put(e.request,r.clone());return r}
     catch(x){const hit=await c.match(e.request,{ignoreSearch:true});if(hit)return hit;throw x}}))});
+
+// Al tocar la notificación, abre la app
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(l=>l.length?l[0].focus():self.clients.openWindow("./")))});
+
+// Aviso enviado por el servidor (funciona con la app cerrada)
+self.addEventListener("push",e=>e.waitUntil(self.registration.showNotification("TADC Assistant",{body:"Tu límite diario gratis ya se renovó. Ya puedes seguir charlando.",icon:"icon-192.png",tag:"limite"})));
