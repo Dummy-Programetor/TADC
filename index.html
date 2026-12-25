@@ -265,6 +265,7 @@ async function post(nombre,url,key,body,espera=60000){
   if(nombre==="OpenRouter"&&code===429&&/per[- ]day/i.test(msg))throw limite("⚠️ Ya se terminó tu límite diario gratis y no puedo responder más por ahora. Se renueva a las "+horaRenueva()+".");
   if(nombre==="OpenRouter"&&(code===402||/key limit|insufficient credits/i.test(msg)))throw limite("⚠️ Ya no quedan créditos o tokens en tu clave de OpenRouter, así que no puedo responder.");
   if(code===429)throw Error(nombre+": los modelos gratuitos están saturados en este momento, prueba en un minuto");
+  if(/safety screening/i.test(msg+JSON.stringify(d.error?.metadata?.raw||"")))throw Error("el filtro del proveedor está caído por un momento. Tu mensaje sigue en la barra: vuelve a enviarlo en un minuto");
   const raw=d.error?.metadata?.raw,extra=raw?" ("+String(typeof raw==="string"?raw:JSON.stringify(raw)).slice(0,160)+")":"";
   throw Error(nombre+": "+(d.error?.message||d.detail?.error||"error "+r.status)+extra);
 }
@@ -277,7 +278,7 @@ async function buscar(q){
 // Modelos gratuitos que leen imagenes (OpenRouter, diciembre 2026)
 const VIS=[["nvidia/nemotron-3.5-super-vl:free","Nemotron 3.5 Super VL (recomendado)"],["google/gemma-4-31b-it:free","Gemma 4 31B"],["google/gemma-4-26b-a4b-it:free","Gemma 4 26B"],["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","Nemotron 3 Nano Omni"],["particle-ai/particle-1:free","Particle-1"],["openrouter/free","Automático (cualquiera gratis)"]];
 // Primero el elegido; si falla, los de respaldo
-const listaVis=()=>[...new Set([keys().vis||VIS[0][0],VIS[0][0],VIS[1][0],"openrouter/free"])];
+const listaVis=()=>[...new Set([keys().vis||VIS[0][0],...VIS.map(v=>v[0])])];
 async function pedir(lista,cuerpo,espera){
   const k=keys();if(!k.or)throw Error("falta tu clave de OpenRouter en ⚙️ → IA");
   let fallo;
