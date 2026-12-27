@@ -62,7 +62,7 @@ dialog::backdrop{background:#000b}
 .tabs{flex-direction:column;gap:0}.tabs button{display:flex;justify-content:space-between;align-items:center;text-align:left}.tabs button::after{content:"›";font-size:22px}
 /* Caja de escritura */
 #f{background:#1a1a2e;border:1px solid #33335a;border-radius:28px;padding:10px}
-#f #in{display:block;font-size:16px;line-height:1.4;padding:4px 8px 10px;resize:none;max-height:35vh;overflow-y:auto;font-family:inherit;color:var(--text)}
+#f #in{display:block;font-size:16px;line-height:1.4;padding:4px 8px 10px;resize:none;max-height:35vh;overflow-y:hidden;font-family:inherit;color:var(--text)}
 #f .bar{gap:8px}
 #f .bar button{width:auto;height:42px;flex:0 0 42px;margin:0;border:1px solid var(--border);border-radius:50%;background:#2a1f4d;color:var(--text);display:grid;place-items:center;padding:0}
 #f .bar button svg{width:19px;height:19px}
@@ -98,6 +98,9 @@ dialog::backdrop{background:#000b}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}.cols>div{border:1px solid;border-radius:12px;padding:7px;min-width:0}.cols ul{padding:0;list-style:none;margin:6px 0 0;font-size:13px;overflow-wrap:normal;hyphens:auto}
 .paleta{margin:8px 0}.paleta>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.paleta figure{margin:0;text-align:center}.paleta i{display:block;aspect-ratio:1;border-radius:12px;border:1px solid #ffffff22}.paleta small{font-size:11px;color:var(--muted)}
 .opciones button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px;margin-top:6px;border-radius:12px;border:1px solid var(--border);background:#241b42;font-size:14px}.opciones button::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;border:2px solid var(--a)}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#app{position:fixed;left:0;right:0;top:0;overflow:hidden}#chat{min-height:0;overscroll-behavior:contain}
+#app.bajo .suggestions{display:none}#app.bajo .header{padding:10px 14px 8px}#app.bajo #big{width:48px;height:48px}
 </style></head><body><main id="app">
 <section class="header">
 <!-- FOTO DEL PERSONAJE (aquí iría el modelo 3D en el futuro) -->
@@ -124,7 +127,7 @@ dialog::backdrop{background:#000b}
 <input id="k-tv" class="wide" type="password" placeholder="Clave de Tavily (tvly-…), opcional"><input id="k-push" type="url" class="wide" placeholder="Servidor de avisos (https://...workers.dev), opcional" aria-label="Servidor de avisos" autocomplete="off"><input id="k-clave" type="password" class="wide" placeholder="Contraseña de tu biblioteca" aria-label="Contraseña de la biblioteca" autocomplete="off"><label class="casilla"><input type="checkbox" id="k-nube"> Guardar en la nube mis chats, memoria, archivos y fotos</label>
 <button type="button" id="save" class="wide">Guardar</button><button type="button" id="probar" class="wide">Probar notificación</button><button type="button" id="borrarnube" class="wide">Borrar todo de la nube</button>
 <p id="usadas"></p>
-<p>Para buscar en internet, escribe «busca…», «¿quién es…?» o «¿qué es…?».</p></section>
+<p>Busca en internet si escribes «busca…», «¿quién es…?» o «¿qué es…?». En modo estudio busca solo, y también cuando la IA muestra imágenes.</p></section>
 </dialog>
 
 <script>
@@ -209,6 +212,7 @@ function grafica(json){
   const vectores=(g.vectores||[]).filter(v=>par(v?.[0])&&par(v?.[1])),puntos=(g.puntos||[]).filter(par);
   const fs=(g.funciones||[]).slice(0,4).map(e=>({e,f:formula(e)}));
   if(!fs.length&&!lineas.length&&!vectores.length&&!puntos.length)throw Error("vacía");
+  const eje=(v,d)=>v&&!/^[\s\d.,;:()\[\]-]*$/.test(v)?v:d;
   const sueltos=[...lineas.flat(),...vectores.flat(),...puntos];
   const rango=(r,v)=>{if(par(r)&&+r[1]>+r[0])return[+r[0],+r[1]];let a=Math.min(0,...v),b=Math.max(0,...v);if(a===b){a-=5;b+=5}const m=(b-a)*.1;return[a-m,b+m]};
   const X=rango(g.x,sueltos.length?sueltos.map(p=>+p[0]):[-9,9]);
@@ -225,7 +229,7 @@ function grafica(json){
   let s="";
   for(const v of marcas(X)){s+=linea([px(v),M],[px(v),H-M],"#2c2950");if(v)s+=txt(px(v),Math.min(y0+11,H-3),v)}
   for(const v of marcas(Y)){s+=linea([M,py(v)],[W-M,py(v)],"#2c2950");if(v)s+=txt(Math.max(x0-4,20),py(v)+3,v,"end")}
-  s+=linea([M,y0],[W-M,y0],"#8f8bb8",1.5)+linea([x0,M],[x0,H-M],"#8f8bb8",1.5)+txt(W-3,y0-5,g.ejex||"x","end","#fff")+txt(x0+5,10,g.ejey||"y","start","#fff");
+  s+=linea([M,y0],[W-M,y0],"#8f8bb8",1.5)+linea([x0,M],[x0,H-M],"#8f8bb8",1.5)+txt(W-3,y0-5,eje(g.ejex,"x"),"end","#fff")+txt(x0+5,10,eje(g.ejey,"y"),"start","#fff");
   let d="";
   curvas.forEach((c,i)=>{let t="",antes=null;for(const[x,y]of c){if(!Number.isFinite(y)||(antes!==null&&Math.abs(y-antes)>(Y[1]-Y[0]))){antes=null;if(!Number.isFinite(y))continue}t+=(antes===null?"M":"L")+n(px(x))+" "+n(Math.max(-999,Math.min(999,py(y))));antes=y}d+=`<path d="${t}" fill="none" stroke="${C4[i]}" stroke-width="2.2"/>`});
   lineas.forEach((l,i)=>d+=`<polyline points="${l.map(p=>P(p).map(n).join(",")).join(" ")}" fill="none" stroke="${C4[(i+fs.length)%4]}" stroke-width="2.2"/>`);
@@ -817,8 +821,12 @@ $("mic").onclick=()=>{
   rec?.abort();rec=null;dictando=true;silencios=0;$("mic").setAttribute("aria-pressed","true");escuchar();
 };
 $("f").addEventListener("submit",()=>{finDictado();rec?.abort();rec=null});
+// La pantalla se ajusta al espacio visible (también con el teclado abierto) y la página no se mueve
+const vv=window.visualViewport;
+function ajustarAlto(){const a=$("app");a.style.height=(vv?vv.height:innerHeight)+"px";a.style.top=(vv?vv.offsetTop:0)+"px";a.classList.toggle("bajo",(vv?vv.height:innerHeight)<560)}
+vv?.addEventListener("resize",ajustarAlto);vv?.addEventListener("scroll",ajustarAlto);addEventListener("resize",ajustarAlto);ajustarAlto();
 // La caja de texto crece con lo que escribes
-function crecer(){const i=$("in");i.style.height="auto";i.style.height=i.scrollHeight+"px"}
+function crecer(){const i=$("in");i.style.height="auto";i.style.height=i.scrollHeight+"px";i.style.overflowY=i.scrollHeight>i.clientHeight+1?"auto":"hidden"}
 $("in").addEventListener("input",crecer);
 // En computadora Enter envia; en el telefono Enter hace salto de linea
 $("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!matchMedia("(pointer: coarse)").matches){e.preventDefault();$("f").requestSubmit()}});
